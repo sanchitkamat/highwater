@@ -1,0 +1,1 @@
+import { setRate, synth, KEYS } from './synth.js'; const first = ['tap', 'chute', 'rip', 'pick', 'equip', 'rack', 'hit', 'land', 'g:kite', 's0']; onmessage = ({ data }) => { setRate(data); for (const k of new Set([...first, ...KEYS])) { const a = synth(k); postMessage([k, a], [a.buffer]); } postMessage([]); };
