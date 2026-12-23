@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#07211f">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Highwater">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png">
-<link rel="preload" href="fonts/khand7.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css?v=1">
+<link rel="preload" href="fonts/khand7.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css?v=2">
 </head>
 <body class="load">
 <canvas id="gl"></canvas><video id="cam" playsinline muted autoplay></video>
@@ -54,6 +54,7 @@
   <button class="b" data-b="crouch" id="bC"><svg><use href="#i-crouch"/></svg></button>
   <button class="b sm" data-b="reload" id="bR"><svg><use href="#i-reload"/></svg></button>
   <button class="b sm" data-b="nade" id="bN"><svg><use href="#i-nade"/></svg><u></u></button>
+  <button class="b xs" data-b="kind" id="bK"><svg><use href="#i-smoke"/></svg><u></u></button>
   <button class="b sm" data-b="heal" id="bH"><svg><use href="#i-heal"/></svg><u></u></button>
   <button class="b xs" data-b="bag" id="bB"><svg><use href="#i-bag"/></svg></button>
   <button class="b xs" data-b="say" id="bS"><svg><use href="#i-say"/></svg></button>
@@ -94,8 +95,8 @@
 </main>
 
 <div id="bagp" class="pop"><div class="popb"><header><h3>Bag</h3><button class="btn line sm" data-x>Close</button></header><div id="bagb"></div></div></div>
-<div id="menup" class="pop"><div class="popb"><header><h3>Menu</h3><button class="btn line sm" data-x>Back to the game</button></header><div id="menuo"></div><button class="btn line" id="mleave">Leave the match</button></div></div>
+<div id="menup" class="pop"><div class="popb"><header><h3 id="mhead">Menu</h3><button class="btn line sm" data-x>Back to the game</button></header><div id="menuo"></div><button class="btn line" id="mleave">Leave the match</button></div></div>
 <div id="toast" role="status"></div>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/qrcode.js"></script><script type="module" src="js/main.js?v=1"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/qrcode.js"></script><script type="module" src="js/main.js?v=2"></script>
 </body>
 </html>

@@ -1,8 +1,12 @@
 // All the GLSL. One shared block does sky, room reflections, fog and film tone, so everything sits in the same light.
 export const COMMON = `
 precision highp float; precision highp sampler2DArray;
-uniform float uT, uWater, uRoomOn, uDim, uFogK; uniform vec3 uSun, uEye; uniform sampler2D tRoom, tNoise; uniform vec4 uFit; uniform mat3 uView;
+uniform float uT, uWater, uRoomOn, uDim, uFogK, uHQ; uniform vec3 uSun, uEye; uniform sampler2D tRoom, tNoise; uniform vec4 uFit; uniform mat3 uView;
 #define LIN(c) (c*c)
+vec3 soft0(vec3 d){ // the painted sky without clouds, for blurry reflections
+  float y=1.-max(d.y,0.), h=y*y*y, w=.5+.5*dot(normalize(d.xz+1e-4),normalize(uSun.xz)), s=max(dot(d,uSun),0.), s2=s*s, s4=s2*s2;
+  return mix(vec3(.13,.19,.36),mix(vec3(.34,.29,.46),vec3(1.28,.60,.33),w*w),h)+vec3(1.5,.78,.36)*s4*s2*s*.34;
+}
 vec3 dusk(vec3 d){
   float y=max(d.y,0.), h=pow(1.-y,3.), w=.5+.5*dot(normalize(d.xz+1e-4),normalize(uSun.xz));
   vec3 c=mix(vec3(.13,.19,.36),mix(vec3(.34,.29,.46),vec3(1.28,.60,.33),w*w),h);
@@ -12,7 +16,8 @@ vec3 dusk(vec3 d){
 }
 vec3 grade(vec3 c, float glow){ c=LIN(c); float l=dot(c,vec3(.3,.55,.15)); vec3 t=mix(vec3(.05,.10,.19),vec3(1.05,.66,.42),smoothstep(.0,.75,l))*(l*1.25+.045); return mix(t,c*vec3(1.,.86,.8),.42)*uDim+vec3(1.4,.7,.34)*glow; }
 vec3 roomDir(vec3 d){ vec3 v=uView*d; vec2 p=v.xy/(1.+max(0.,-v.z))*.92; vec2 uv=.5+p*.5*uFit.zw; float s=max(dot(d,uSun),0.); return grade(texture(tRoom,uv).rgb,pow(s,7.)*.22+pow(s,120.)*1.1); }
-vec3 env(vec3 d){ vec3 a=dusk(d); return uRoomOn>.5?mix(roomDir(d),a,.35):a; }
+vec3 env(vec3 d){ return uRoomOn>.5?mix(roomDir(d),soft0(d),.35):dusk(d); }
+vec3 soft(vec3 d){ return uRoomOn>.5?mix(roomDir(d),soft0(d),.35):soft0(d); }
 vec3 haze(vec3 d){ float w=.5+.5*dot(normalize(d.xz+1e-4),normalize(uSun.xz)); return mix(vec3(.27,.27,.41),vec3(1.02,.55,.36),w*w)*(uRoomOn>.5?.82:1.); }
 vec3 fog(vec3 c, vec3 p){ vec3 v=p-uEye; float l=length(v), k=1.-exp(-pow(l*uFogK,1.35)); if(uEye.y<uWater) { k=1.-exp(-l*.16); return mix(c,vec3(.02,.10,.105),k); } return mix(c,haze(v/l),k); }
 vec3 film(vec3 x){ x*=.92; x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); return pow(clamp(x,0.,1.),vec3(1./2.2)); }
@@ -42,20 +47,18 @@ in vec2 vUv;
 #endif
 void main(){ vec3 n=normalize(vN), a=abs(n), V=normalize(uEye-vP); vec2 uv=a.y>.6?vP.xz:a.x>.6?vP.zy:vP.xy; uv.y=a.y>.6?uv.y:-uv.y; vec3 alb=vCol; float L=vLay.x;
 #ifdef DETAIL
-vec3 lit=vLit; if(L>9.5){ vec3 g=alb*(1.2+vLay.y/90.); o=vec4(film(fog(g,vP)),1.); return; } if(L>8.5){ vec3 r=reflect(-V,n); float f=.12+.88*pow(1.-max(dot(n,V),0.),4.); o=vec4(film(fog(mix(alb*.3*lit,env(r),f),vP)),1.); return; }
+vec3 lit=vLit; if(L>9.5){ vec3 g=alb*(1.2+vLay.y/90.); o=vec4(film(fog(g,vP)),1.); return; } if(L>8.5){ vec3 r=reflect(-V,n); float f=.12+.88*pow(1.-max(dot(n,V),0.),4.); o=vec4(film(fog(mix(alb*.3*lit,soft(r),f),vP)),1.); return; }
 if(L<7.5) alb*=texture(tSurf,vec3(uv/3.,L)).rgb*2.;
 #else
 vec3 lit=texture(tLight,vUv).rgb; lit=lit*lit*4.; lit+=vec3(.15,.137,.165)*exp(-lit.g*6.); alb*=texture(tSurf,vec3(uv/3.,L)).rgb*2.; 
-#ifdef HQ
-float m=texture(tNoise,uv/19.).r; alb*=.74+.52*m;
-#endif
+if(uHQ>.5) alb*=.74+.52*texture(tNoise,uv/19.).r;
 #endif
 float up=smoothstep(.7,.95,n.y), above=vP.y-uWater, sun=0.; vec3 c=alb*(lit+.012);
 #ifndef DETAIL
-#ifdef HQ
-if(up>.5){ float pd=smoothstep(.53,.66,texture(tNoise,vP.xz/13.).g*.65+texture(tNoise,vP.xz/3.7).r*.35), wet=.35+.65*pd, d=length(uEye-vP); vec3 rn=n; if(d<16.){ float r=rings(vP.xz*2.6)*.05*pd*(1.-d/16.); rn=normalize(n+vec3(r,0.,r*.7)); } vec3 R=reflect(-V,rn); float f=.03+.72*pow(1.-max(dot(rn,V),0.),4.5); c*=1.-.42*wet; c+=env(R)*f*wet*clamp(dot(lit,vec3(.5)),.05,1.)*(pd*.9+.1); }
-else { float f=.16*pow(1.-max(dot(n,V),0.),4.); c+=env(reflect(-V,n))*f*clamp(dot(lit,vec3(.5)),.03,1.); }
-#endif
+if(uHQ>.5){
+if(up>.5){ float pd=smoothstep(.53,.66,texture(tNoise,vP.xz/13.).g*.65+texture(tNoise,vP.xz/3.7).r*.35), wet=.35+.65*pd, d=length(uEye-vP); vec3 rn=n; if(d<16.){ float r=rings(vP.xz*2.6)*.05*pd*(1.-d/16.); rn=normalize(n+vec3(r,0.,r*.7)); } vec3 R=reflect(-V,rn); float f=.03+.72*pow(1.-max(dot(rn,V),0.),4.5); c*=1.-.42*wet; c+=soft(R)*f*wet*clamp(dot(lit,vec3(.5)),.05,1.)*(pd*.9+.1); }
+else { float g=1.-max(dot(n,V),0.), f=g*g*g*g*.16; if(f>.012) c+=soft(reflect(-V,n))*(f-.012)*clamp(dot(lit,vec3(.5)),.03,1.); }
+}
 #endif
 float band=smoothstep(.55,.02,above); c*=1.-.45*band*step(0.,above);
 if(above<0.){ float dp=-above; float ca=pow(texture(tNoise,vP.xz*.11+uT*.02).r*texture(tNoise,vP.xz*.13-uT*.017).g*2.6,3.); c=c*exp(-dp*vec3(.95,.42,.38))+vec3(.012,.052,.05)*(1.-exp(-dp*.9))+ca*vec3(.05,.1,.08)*exp(-dp*.7)*up; }
@@ -63,9 +66,7 @@ o=vec4(film(fog(c,vP)),1.); }`;
 export const WATER_V = `out vec3 vP; void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 export const WATER_F = `uniform sampler2D tWave, tFoam; uniform float uRise; in vec3 vP; out vec4 o;
 void main(){ vec3 V=uEye-vP; float d=length(V); V/=d; float under=step(uEye.y,vP.y); vec2 p=vP.xz; vec3 a=texture(tWave,p*.071+uT*vec2(.018,.011)).rgb, b=texture(tWave,p.yx*.163-uT*vec2(.021,.027)).rgb, c0=texture(tWave,p*.021+uT*vec2(-.006,.008)).rgb; vec2 s=((a.xy+b.xy*.8+c0.xy*1.2)-1.5)*.95; 
-#ifdef HQ
-if(d<26.) s+=vec2(rings(p*1.9),rings(p.yx*1.9+4.))*.16*(1.-d/26.);
-#endif
+if(uHQ>.5&&d<26.) s+=vec2(rings(p*1.9),rings(p.yx*1.9+4.))*.16*(1.-d/26.);
 s*=1./(1.+d*.03); vec3 n=normalize(vec3(-s.x,1.,-s.y)); if(under>.5) n=-n; vec3 R=reflect(-V,n); R.y=under>.5?R.y:abs(R.y)+.01; R=normalize(R); float nv=max(dot(n,V),0.), f=.035+.965*pow(1.-nv,4.2); vec3 deep=vec3(.018,.062,.064)+vec3(.05,.045,.03)*max(uSun.y,0.); vec3 col=mix(deep,env(R)*.93,f); col+=vec3(3.2,1.75,.85)*pow(max(dot(R,uSun),0.),190.)*.9;
 vec2 q=p/160.+.5; float foam=0.; if(max(abs(p.x),abs(p.y))<79.){ vec3 D=texture(tFoam,q).rgb; float lv=clamp((uWater-.5)/3.2,0.,2.), ds=lv<1.?mix(D.r,D.g,lv):mix(D.g,D.b,lv-1.); ds*=2.5; float nz=texture(tNoise,p*.23+uT*.03).r*.6+texture(tNoise,p*.61-uT*.05).g*.4, w=.5+.5*sin(uT*1.6-ds*9.+nz*5.); foam=smoothstep(.5+.14*w,.0,ds)*smoothstep(.36,.62,nz+.22*(1.-ds)); }
 foam+=smoothstep(.70,.86,c0.b*.5+a.b*.5)*.22*(1.+uRise*1.6); col=mix(col,vec3(.62,.66,.66)*(uRoomOn>.5?.8:1.),clamp(foam,0.,.85)); float al=under>.5?.55:mix(.74,.985,f)+foam*.2; vec3 fg=fog(col,vP); float far=smoothstep(150.,310.,d); o=vec4(film(fg),clamp(al,0.,1.)*(1.-far*(uRoomOn>.5?1.:.0))); }`;

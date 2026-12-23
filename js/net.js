@@ -46,7 +46,7 @@ export function hostParty(me, hooks, make) {
         const id = c.pid = String(m.id).slice(0, 20), old = conns.get(id); conns.set(id, c); if (old && old !== c) old.close();
         ref.join(id, String(m.name || 'Player').slice(0, 12), Math.min(4, Math.max(0, m.col | 0)), m.look).then(err => { if (err) { conns.delete(id); c.send({ t: 'no', why: err }); } else checkRelay(); });
       } else if (conns.get(c.pid) !== c) return;
-      else if (m.t === 'quit') { conns.delete(c.pid); ref.leave(c.pid); } else if (m.t === 'hi') c.send({ t: 'yo', at: m.at }); else ref.handle(c.pid, m);
+      else if (m.t === 'quit') { conns.delete(c.pid); ref.leave(c.pid, true); } else if (m.t === 'hi') c.send({ t: 'yo', at: m.at }); else ref.handle(c.pid, m);
     }
     const guests = new Map(), lines = BROKERS.map((u, n) => relay(u, base + '/h', () => setTimeout(ready, 2500), (m, line) => {
       const cid = String(m.cid || '').slice(0, 24); if (!cid || !m.d) return; const key = n + cid; let c = guests.get(key);
@@ -87,8 +87,8 @@ export function joinParty(code, me, hooks) {
     }
     let beats = 0;
     const beat = setInterval(() => { link?.send({ t: 'hi', at: performance.now() }); if (link?.relay && ++beats % 8 === 0) direct(); if (Date.now() - seen > (link ? 7000 : 10000)) again(); }, 2000);
-    const api = { code, ms: 0, relay: false, send: m => link?.send(m), close() { over = true; clearInterval(beat); link?.send({ t: 'quit' }); setTimeout(clean, 300); } };
+    const api = { code, ms: 0, relay: false, send: m => link?.send(m), close(soft) { over = true; clearInterval(beat); if (!soft) link?.send({ t: 'quit' }); setTimeout(clean, 300); } };
     dial();
   });
 }
-export async function solo(me, hooks, make) { const ref = await make(m => hooks.message(m)); await ref.join(me.id, me.name, me.col, me.look); ref.set('solo', true); ref.set('code', 'SOLO'); return { code: 'SOLO', ref, ms: 0, send: m => ref.handle(me.id, m), close() { ref.stop(); } }; }
+export async function solo(me, hooks, make) { const ref = await make(m => hooks.message(m)); await ref.join(me.id, me.name, me.col, me.look); ref.set('solo', true); ref.set('code', 'SOLO'); return { code: 'SOLO', solo: true, ref, ms: 0, send: m => ref.handle(me.id, m), close() { ref.stop(); } }; }
