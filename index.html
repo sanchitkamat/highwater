@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,maximum-scale=1">
+<title>Highwater</title>
+<meta name="description" content="A flooded-city battle royale for phones, with your own room as the sky. Play alone or with family.">
+<meta name="theme-color" content="#07211f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Highwater">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/khand7.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css?v=1">
+</head>
+<body class="load">
+<canvas id="gl"></canvas><video id="cam" playsinline muted autoplay></video>
+<div id="pad"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-fire" viewBox="0 0 24 24"><path d="M9 21V10c0-3.5 1.2-6 3-7.5C13.800 4 15 6.500 15 10v11z"/><path d="M8 21h8M9 16.500h6"/></symbol>
+<symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></symbol>
+<symbol id="i-jump" viewBox="0 0 24 24"><path d="M5 13l7-8 7 8M12 5v11M6 20.500h12"/></symbol>
+<symbol id="i-brolly" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0118 0c-1.500-1.300-3-1.300-4.500 0-1.500-1.300-3-1.300-4.500 0-1.500-1.300-3-1.300-4.500 0-1.500-1.300-3-1.300-4.500 0zM12 3V1.500M12 12v7a2 2 0 004 0"/></symbol>
+<symbol id="i-crouch" viewBox="0 0 24 24"><path d="M5 11l7 8 7-8M12 19V8M6 3.500h12"/></symbol>
+<symbol id="i-reload" viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 11-2.300-5.400M19.500 3v4.500H15"/></symbol>
+<symbol id="i-nade" viewBox="0 0 24 24"><circle cx="11" cy="14.500" r="6.500"/><path d="M8.500 8V5h5v3M13.500 5.500H17l2 4M4.800 13h12.400M11 8v13"/></symbol>
+<symbol id="i-smoke" viewBox="0 0 24 24"><path d="M7 18a4 4 0 01-.5-8 5.500 5.500 0 0110.500-1.500A4.800 4.800 0 0117 18z"/></symbol>
+<symbol id="i-heal" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.200"/><circle cx="9" cy="16" r="2.200"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><path d="M8.500 9a3.500 3.500 0 116 2.500c-1.300 1.100-2.500 1.800-2.500 3.500M12 19v.2"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 20.500V10a6 6 0 0112 0v10.500zM9.500 4.300V3h5v1.300M9 20.500V15h6v5.500M9 11h6"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.500s-6.500-6-6.500-11.500a6.500 6.500 0 0113 0c0 5.500-6.500 11.500-6.500 11.500z"/><circle cx="12" cy="10" r="2.300"/></symbol>
+<symbol id="i-say" viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-4.500 4v-4H4z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14.500 5l-7 7 7 7"/></symbol>
+<symbol id="i-boat" viewBox="0 0 24 24"><path d="M3 14h18l-3 6H6zM12 14V4l6 7h-6"/></symbol>
+</defs></svg>
+
+<div id="hud" class="off" aria-hidden="true">
+  <div id="wet"></div><div id="hurtv"></div><div id="dirs"></div>
+  <div id="scope"><i></i><b></b><em></em></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="mark"><i></i><i></i><i></i><i></i></div>
+  <div id="tags"></div><div id="nums"></div>
+  <div id="tl"><div id="gauge"><i id="gw"></i><i id="gt"></i><i id="gm"></i></div><div id="mapbox"><canvas id="map" width="236" height="236"></canvas></div><div id="chips"><span id="cA"></span><span id="cK"></span><span id="cB"></span></div></div>
+  <div id="tc"><div id="comp"><div id="strip"></div><i></i></div><div id="stat"></div><div id="score"></div></div>
+  <div id="feed"></div>
+  <div id="ban"><b></b><span></span></div><div id="note"></div>
+  <div id="loot"></div>
+  <div id="act"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" id="actr"/></svg><span></span></div>
+  <div id="dock"><div id="guns"></div><div id="hpb"><i id="hpl"></i><i id="hpf"></i><b id="hpn"></b><span id="arm"></span></div></div>
+  <div id="stick"><i></i></div>
+  <button class="b fire" data-b="fire" id="bF"><svg><use href="#i-fire"/></svg></button>
+  <button class="b fire2" data-b="fire" id="bF2"><svg><use href="#i-fire"/></svg></button>
+  <button class="b" data-b="ads" id="bA"><svg><use href="#i-aim"/></svg></button>
+  <button class="b" data-b="jump" id="bJ"><svg><use href="#i-jump"/></svg></button>
+  <button class="b" data-b="crouch" id="bC"><svg><use href="#i-crouch"/></svg></button>
+  <button class="b sm" data-b="reload" id="bR"><svg><use href="#i-reload"/></svg></button>
+  <button class="b sm" data-b="nade" id="bN"><svg><use href="#i-nade"/></svg><u></u></button>
+  <button class="b sm" data-b="heal" id="bH"><svg><use href="#i-heal"/></svg><u></u></button>
+  <button class="b xs" data-b="bag" id="bB"><svg><use href="#i-bag"/></svg></button>
+  <button class="b xs" data-b="say" id="bS"><svg><use href="#i-say"/></svg></button>
+  <button class="b xs" data-b="menu" id="bM"><svg><use href="#i-menu"/></svg></button>
+  <div id="says"></div>
+  <div id="dead"><p></p><div><button class="btn" id="dAgain">Play again</button><button class="btn line" id="dWatch">Keep watching</button><button class="btn line" id="dHome">Home</button></div></div>
+</div>
+
+<main id="ui">
+  <section id="load"><div class="logo"><span>Highwater</span></div><div class="bar"><i id="lbar"></i></div><p id="lmsg">Filling the streets</p></section>
+
+  <section id="home">
+    <div class="hero"><h1 class="logo"><span>Highwater</span></h1><p class="lede">Glide in under an umbrella. Find guns. Get higher than the flood.</p><button id="err"></button></div>
+    <div class="modes" id="modes" role="radiogroup" aria-label="Game mode"></div>
+    <div class="go"><button class="btn big" id="play"><b>Drop in now</b><small id="playsub"></small></button><div class="row"><button class="btn line" id="party">Play with family</button><button class="btn line" id="kit">Coat and guns</button></div></div>
+    <nav><button class="ic" id="help" aria-label="How to play"><svg><use href="#i-help"/></svg></button><button class="ic" id="gear" aria-label="Settings"><svg><use href="#i-gear"/></svg></button><button class="who" id="who"><i></i><span></span><em></em></button></nav>
+  </section>
+
+  <section id="join" class="sheet"><header><button class="ic x" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>Play with family</h2></header>
+    <div class="cols"><div class="card"><h3>Start a party</h3><p>You host. The others join with a code, a link or by scanning. Up to five phones.</p><button class="btn" id="host">Start a party</button></div>
+    <div class="card"><h3>Join one</h3><p>Type the four letters on the host’s screen.</p><div class="codein"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="Party code" placeholder="ABCD"><button class="btn" id="joinb">Join</button></div></div></div><p class="err" id="jerr" role="alert"></p></section>
+
+  <section id="lobby" class="sheet"><header><button class="ic x" aria-label="Leave party"><svg><use href="#i-back"/></svg></button><h2>Party</h2></header>
+    <div class="lob"><div class="codebox"><div id="qr"></div><div><small>Party code</small><b id="lcode"></b><button class="btn line sm" id="share">Send link</button></div></div>
+    <ul id="crew"></ul>
+    <div id="lopt"></div></div>
+    <footer><button class="btn big" id="start"><b>Start</b></button><p id="lwait"></p></footer></section>
+
+  <section id="kitp" class="sheet"><header><button class="ic x" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>Coat and guns</h2></header><div class="kitb"><label class="field">Your name<input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label><div id="coats" class="coats" role="radiogroup" aria-label="Coat colour"></div><h3>Team fight guns <small>pick two</small></h3><div id="racks" class="racks"></div><h3>Gun paint <small id="stash"></small></h3><div id="paints" class="paints"></div></div></section>
+
+  <section id="errp" class="sheet"><header><button class="ic x" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>Today’s errands</h2></header><div id="errb" class="errs"></div></section>
+
+  <section id="setp" class="sheet"><header><button class="ic x" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>Settings</h2></header><div id="opts"></div></section>
+
+  <section id="howp" class="sheet"><header><button class="ic x" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>How to play</h2></header><div class="how" id="howb"></div></section>
+
+  <section id="endp"><div class="endh"><small id="eplace"></small><h2 id="ehead"></h2><p id="esub"></p></div><div id="estats"></div><div id="exp"></div><ol id="eboard"></ol><footer><button class="btn big" id="eagain"><b>Play again</b></button><button class="btn line" id="ehome">Home</button></footer></section>
+</main>
+
+<div id="bagp" class="pop"><div class="popb"><header><h3>Bag</h3><button class="btn line sm" data-x>Close</button></header><div id="bagb"></div></div></div>
+<div id="menup" class="pop"><div class="popb"><header><h3>Menu</h3><button class="btn line sm" data-x>Back to the game</button></header><div id="menuo"></div><button class="btn line" id="mleave">Leave the match</button></div></div>
+<div id="toast" role="status"></div>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/qrcode.js"></script><script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>
