@@ -1,3 +1,3 @@
 // Runs the referee off the main thread, so bots never cost a frame.
-import { buildCity } from './map.js'; import { makeSolid } from './phys.js'; import { createGame, readNav } from './game.js';
+import './compat.js'; import { buildCity } from './map.js'; import { makeSolid } from './phys.js'; import { createGame, readNav } from './game.js';
 let G, last = 0; onmessage = ({ data: d }) => { if (d.k === 'init') { const W = buildCity(), S = makeSolid(W.boxes); G = createGame({ W, S, nav: readNav(d.nav) }, m => postMessage({ k: 'e', m })); last = performance.now(); setInterval(() => { const n = performance.now(), dt = Math.min(.1, (n - last) / 1000); last = n; G.tick(dt); }, 33); postMessage({ k: 'ready' }); } else if (d.k === 'join') postMessage({ k: 'j', n: d.n, err: G.join(...d.a) || null }); else if (d.k === 'relayed') G.relayed = d.v; else if (d.k === 'jump') G.debug.jump(d.v); else if (G[d.k]) G[d.k](...(d.a || [])); };
