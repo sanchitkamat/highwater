@@ -1,5 +1,5 @@
 // The referee. It owns health, loot, the flood, scores and every bot. Runs in a worker on the host's phone, and in Node for tests.
-import { GUNS, IDS, LADDER, AMMO, ATT, bodyHit, hurt, damageAt, magOf } from './guns.js'; import { floodAt } from './flood.js'; import { rng, F } from './map.js';
+import { GUNS, IDS, LADDER, AMMO, ATT, bodyHit, hurt, damageAt, magOf } from './guns.js?v=5'; import { floodAt } from './flood.js?v=5'; import { rng, F } from './map.js?v=5';
 export const MAX = 5; export const MODES = {
   royale: { name: 'Last one dry', text: 'Glide in, find guns, get higher than the flood. The last one standing wins.', plan: 'royale', bots: 11 },
   salvage: { name: 'Salvage run', text: 'All of you against the guards. Grab valuables, then reach the green smoke before the boat leaves. Get caught and you lose the bag.', plan: 'salvage', bots: 9 },

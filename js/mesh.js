@@ -1,5 +1,5 @@
 // Turns the box list into triangles: big faces with light map charts, plus a detail layer lit per corner. Shared by the page and the offline light baker, so the order must never depend on anything but the city.
-import { PAL, MAT, EDGE, F, rng } from './map.js';
+import { PAL, MAT, EDGE, F, rng } from './map.js?v=5';
 export const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], RGB = PAL.map(hex);
 export const LM = { w: 2048, h: 1200, t: .3 }, L_FLAT = 8, L_GLASS = 9, L_GLOW = 10;
 const FACES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
